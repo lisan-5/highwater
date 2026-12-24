@@ -1,0 +1,14 @@
+node_modules/
+dist/
+.vite/
+*.local
+.env*
+data/raw/
+qa/
+coverage/
+test-results/
+playwright-report/
+.vercel/
+.DS_Store
+*.log
+research/
