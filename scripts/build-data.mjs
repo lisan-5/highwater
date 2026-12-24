@@ -19,11 +19,8 @@ if (on("nile")) {
   const src = readFileSync(raw("nile-minima/NileMin.R"), "latin1");
   const values = src.slice(src.indexOf("c(") + 2, src.indexOf(")", src.indexOf("c("))).match(/-?\d+/g).map((v) => 1000 + +v);
   if (values.length !== 663) throw new Error(`expected 663 Nile minima, got ${values.length}`);
-  writeFileSync(out("nile-minima.json"), JSON.stringify({ firstYear: 622, values }));
-  const flow = readFileSync(raw("nile-flow/Nile.csv"), "utf8").trim().split(/\r?\n/).slice(1).map((l) => +l.split(",").at(-1));
-  if (flow.length !== 100) throw new Error(`expected 100 Aswan flows, got ${flow.length}`);
-  writeFileSync(out("nile-flow.json"), JSON.stringify({ firstYear: 1871, values: flow }));
-  console.log("nile", { minima: values.length, lowest: Math.min(...values), highest: Math.max(...values), flow: flow.length });
+  writeFileSync(new URL("../src/data/nile-minima.json", import.meta.url), JSON.stringify({ firstYear: 622, values }));
+  console.log("nile", { minima: values.length, lowest: Math.min(...values), highest: Math.max(...values) });
 }
 
 if (on("bellcore")) {
@@ -61,7 +58,7 @@ if (on("nasa")) {
     }
     return { file, counts, lines, silt };
   };
-  for (const { file, counts, lines, silt } of await Promise.all(["NASA_access_log_Jul95.gz", "NASA_access_log_Aug95.gz"].map(read))) {
+  for (const { file, counts, lines, silt } of await Promise.all(["NASA_access_log_Jul95.gz"].map(read))) {
     let first = Infinity, end = -Infinity;
     for (const k of counts.keys()) { first = Math.min(first, k); end = Math.max(end, k); }
     const arr = Array.from({ length: end - first + 1 }, (_, i) => counts.get(first + i) ?? 0);

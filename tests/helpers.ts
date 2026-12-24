@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import nile from "@/data/nile-minima.json";
 import type { Series } from "@/core/types";
 
 const file = (p: string) => readFileSync(new URL(`../public/data/${p}`, import.meta.url));
@@ -10,6 +11,6 @@ export function loadSeries(name: string): Series {
   return { start: meta.start, binMs: meta.binMs, counts };
 }
 
-export const nileMinima = () => Float64Array.from((JSON.parse(file("nile-minima.json").toString()) as { values: number[] }).values);
+export const nileMinima = () => Float64Array.from(nile.values);
 
 export const mean = (v: ArrayLike<number>) => Array.from(v).reduce((a, b) => a + b, 0) / v.length;

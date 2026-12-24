@@ -68,7 +68,8 @@ export function* damSteps(series: Series, h: number, spec: ServiceSpec, target: 
   const { seed = 1951, futures = 40 } = opts, rng = createRng(seed), of = futures;
   const rate = totalJobs(series) / (series.counts.length * series.binMs);
   if (!(rate > 0)) throw new Error("There is no traffic in this record.");
-  const size = (counts: Float64Array) => workersFor(makeWorkload(counts, series.binMs, spec, rng), target);
+  let guess = 1;
+  const size = (counts: Float64Array) => (guess = workersFor(makeWorkload(counts, series.binMs, spec, rng), target, guess));
   const sizings: Sizing[] = [];
   const found = (kind: Sizing["kind"], workers: number): DamStep => {
     sizings.push({ kind, workers });
@@ -78,7 +79,7 @@ export function* damSteps(series: Series, h: number, spec: ServiceSpec, target: 
   const textbook = erlangWorkers(rate, spec.meanMs, target.waitMs, target.percentile);
   yield found("textbook-mean", textbook);
   yield found("textbook-peak", erlangWorkers(peakRate(series), spec.meanMs, target.waitMs, target.percentile));
-  const real = makeWorkload(series.counts, series.binMs, spec, rng), river = workersFor(real, target);
+  const real = makeWorkload(series.counts, series.binMs, spec, rng), river = (guess = workersFor(real, target, textbook));
   yield found("river", river);
   yield found("forgotten", median(Array.from({ length: 5 }, () => size(forget(series, rng)))));
 

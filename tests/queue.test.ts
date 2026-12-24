@@ -44,8 +44,8 @@ describe("holds for any traffic", () => {
   });
 
   it("the size it recommends meets the target, and one fewer does not", () => {
-    fc.assert(fc.property(traffic, fc.integer(), (c, seed) => {
-      const w = work(c, seed), t = { waitMs: 500, percentile: 0.9 }, k = workersFor(w, t);
+    fc.assert(fc.property(traffic, fc.integer(), fc.integer({ min: 1, max: 60 }), (c, seed, guess) => {
+      const w = work(c, seed), t = { waitMs: 500, percentile: 0.9 }, k = workersFor(w, t, guess);
       const late = (n: number) => metrics(w, waits(w, n), n, t).lateShare;
       return late(k) <= 0.1 + 1e-9 && (k === 1 || late(k - 1) > 0.1);
     }));
