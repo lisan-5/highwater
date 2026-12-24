@@ -8,24 +8,29 @@ export function Well() {
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
-    let url = "", width = 0, timer = 0, gone = false;
+    let url = "", width = 0, timer = 0;
+    const show = (next: string, w: number) => {
+      const old = url;
+      url = next;
+      el.dataset.ready = String(Math.round(performance.now()));
+      el.style.backgroundImage = `url(${next})`;
+      el.style.backgroundSize = `${w}px ${TILE}px`;
+      if (old) setTimeout(() => URL.revokeObjectURL(old), 1000);
+    };
+    const mason = typeof OffscreenCanvas === "undefined" ? null : new Worker(new URL("../workers/tile.worker.ts", import.meta.url), { type: "module" });
+    if (mason) mason.onmessage = ({ data }: MessageEvent<{ width: number; blob: Blob }>) => data.width === width && show(URL.createObjectURL(data.blob), data.width);
     const draw = () => {
       width = el.clientWidth;
-      const d = Math.min(2, window.devicePixelRatio || 1), canvas = document.createElement("canvas"), ctx = canvas.getContext("2d");
-      if (!ctx || !width) return;
-      canvas.width = Math.round(width * d);
-      canvas.height = TILE * d;
-      ctx.scale(d, d);
+      if (!width) return;
+      const scale = Math.min(2, window.devicePixelRatio || 1);
+      if (mason) return mason.postMessage({ width, scale, colours: palette() });
+      const canvas = document.createElement("canvas"), ctx = canvas.getContext("2d");
+      if (!ctx) return;
+      canvas.width = Math.round(width * scale);
+      canvas.height = TILE * scale;
+      ctx.scale(scale, scale);
       drawTile(ctx, width, palette());
-      canvas.toBlob((blob) => {
-        if (!blob || gone) return;
-        const next = URL.createObjectURL(blob), old = url;
-        url = next;
-        el.dataset.ready = String(Math.round(performance.now()));
-        el.style.backgroundImage = `url(${next})`;
-        el.style.backgroundSize = `${width}px ${TILE}px`;
-        if (old) setTimeout(() => URL.revokeObjectURL(old), 1000);
-      });
+      show(canvas.toDataURL(), width);
     };
     const ro = new ResizeObserver(() => {
       if (el.clientWidth === width) return;
@@ -35,7 +40,7 @@ export function Well() {
     ro.observe(el);
     window.addEventListener(THEME_EVENT, draw);
     return () => {
-      gone = true;
+      mason?.terminate();
       clearTimeout(timer);
       ro.disconnect();
       window.removeEventListener(THEME_EVENT, draw);

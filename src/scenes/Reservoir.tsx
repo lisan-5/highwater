@@ -19,12 +19,14 @@ export function Reservoir() {
   const well = useInk(({ ctx, W, H, c, t, still }) => {
     clock.current = t;
     const m = move.current, k = still ? 1 : Math.min(1, (t - m.at) / 1.1), e = 1 - (1 - k) ** 3, n = REAL.length;
-    const y = (v: number) => 26 + ((MEMORY.high - v) / MEMORY.range) * (H - 70), lerp = (i: number) => m.from[i] + (m.to[i] - m.from[i]) * e;
+    const lerp = (i: number) => m.from[i] + (m.to[i] - m.from[i]) * e;
     let high = 0, low = 0;
     for (let i = 0; i < n; i++) {
       high = Math.max(high, lerp(i));
       low = Math.min(low, lerp(i));
     }
+    // a shuffled river can peak higher than the real one, so keep its highest mark on the plate
+    const y = (v: number) => 26 + ((Math.max(high, MEMORY.high) - v) / MEMORY.range) * (H - 70);
     const right = W - (W < 600 ? 58 : 92), b = new Burin(ctx, 9);
     water(b, { x0: 6, x1: right, bottom: H }, (x) => y(lerp(Math.min(n - 1, Math.max(0, Math.round(((x - 6) / (right - 6)) * (n - 1)))))), { paper: c.paper, line: c.silt }, { fade: H * 0.9, open: 0.03 });
     ctx.fillStyle = c.ink;
@@ -71,8 +73,8 @@ export function Reservoir() {
   }, []);
   useEffect(() => {
     const on = () => go(turn ? 0 : 1);
-    window.addEventListener("abay:forget", on);
-    return () => window.removeEventListener("abay:forget", on);
+    window.addEventListener("highwater:forget", on);
+    return () => window.removeEventListener("highwater:forget", on);
   }, [go, turn]);
 
   return (
