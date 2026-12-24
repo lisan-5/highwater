@@ -2,7 +2,7 @@ import { erlangWorkers } from "./erlang";
 import { fgn } from "./fgn";
 import { backlog, makeWorkload, metrics, totalJobs, waits, workersFor } from "./queue";
 import { createRng, shuffled } from "./rng";
-import type { DamResult, Rng, Series, ServiceSpec, Target } from "./types";
+import type { DamResult, Rng, Series, ServiceSpec, Sizing, Target } from "./types";
 
 const HOUR = 3_600_000, DAY = 24 * HOUR;
 
@@ -56,33 +56,56 @@ export function peakRate(s: Series): number {
 
 const median = (v: number[]) => [...v].sort((a, b) => a - b)[Math.floor(v.length / 2)];
 
-/** How big does the dam have to be? Every way of sizing the same traffic, side by side. */
-export function buildDam(series: Series, h: number, spec: ServiceSpec, target: Target, opts: { seed?: number; futures?: number } = {}): DamResult {
-  const { seed = 1951, futures = 40 } = opts, rng = createRng(seed);
+export interface DamOptions {
+  seed?: number;
+  futures?: number;
+}
+
+export type DamStep = Sizing & { done: number; of: number; spread: number[] };
+
+/** How big does the dam have to be? Yields each way of sizing as it is known, then one step per simulated future. */
+export function* damSteps(series: Series, h: number, spec: ServiceSpec, target: Target, opts: DamOptions = {}): Generator<DamStep, DamResult> {
+  const { seed = 1951, futures = 40 } = opts, rng = createRng(seed), of = futures;
   const rate = totalJobs(series) / (series.counts.length * series.binMs);
   if (!(rate > 0)) throw new Error("There is no traffic in this record.");
   const size = (counts: Float64Array) => workersFor(makeWorkload(counts, series.binMs, spec, rng), target);
+  const sizings: Sizing[] = [];
+  const found = (kind: Sizing["kind"], workers: number): DamStep => {
+    sizings.push({ kind, workers });
+    return { kind, workers, done: 0, of, spread: [] };
+  };
 
-  const real = makeWorkload(series.counts, series.binMs, spec, rng), river = workersFor(real, target);
-  const forgotten = median(Array.from({ length: 5 }, () => size(forget(series, rng))));
-  const spread = Array.from({ length: futures }, () => size(future(series, h, rng))).sort((a, b) => a - b);
-  const p90 = spread[Math.min(spread.length - 1, Math.ceil(0.9 * spread.length) - 1)];
   const textbook = erlangWorkers(rate, spec.meanMs, target.waitMs, target.percentile);
-  const recommended = Math.max(river, p90);
+  yield found("textbook-mean", textbook);
+  yield found("textbook-peak", erlangWorkers(peakRate(series), spec.meanMs, target.waitMs, target.percentile));
+  const real = makeWorkload(series.counts, series.binMs, spec, rng), river = workersFor(real, target);
+  yield found("river", river);
+  yield found("forgotten", median(Array.from({ length: 5 }, () => size(forget(series, rng)))));
 
+  const spread: number[] = [];
+  const nine = () => spread[Math.min(spread.length - 1, Math.ceil(0.9 * spread.length) - 1)];
+  for (let i = 0; i < futures; i++) {
+    spread.push(size(future(series, h, rng)));
+    spread.sort((a, b) => a - b);
+    yield { kind: "futures", workers: nine(), done: i + 1, of, spread: spread.slice() };
+  }
+  const p90 = nine(), recommended = Math.max(river, p90);
+  sizings.push({ kind: "futures", workers: p90 });
   const atText = waits(real, textbook), atRec = waits(real, recommended);
   return {
-    sizings: [
-      { kind: "textbook-mean", workers: textbook },
-      { kind: "textbook-peak", workers: erlangWorkers(peakRate(series), spec.meanMs, target.waitMs, target.percentile) },
-      { kind: "forgotten", workers: forgotten },
-      { kind: "river", workers: river },
-      { kind: "futures", workers: p90 },
-    ],
+    sizings,
     futures: { workers: spread, p90 },
     atRecommended: metrics(real, atRec, recommended, target),
     atTextbook: metrics(real, atText, textbook, target),
     backlogTextbook: backlog(real, atText, series.binMs),
     backlogRecommended: backlog(real, atRec, series.binMs),
   };
+}
+
+export function buildDam(series: Series, h: number, spec: ServiceSpec, target: Target, opts: DamOptions = {}): DamResult {
+  const steps = damSteps(series, h, spec, target, opts);
+  for (;;) {
+    const s = steps.next();
+    if (s.done) return s.value;
+  }
 }

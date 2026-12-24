@@ -7,11 +7,14 @@ export interface Workload {
   spanMs: number;
 }
 
-/** Turn counts per bin into jobs. Whole counts are kept exactly; `noise` redraws them as Poisson around the rate. */
+/** Turn counts per bin into jobs. Whole counts are kept exactly and fractions are rounded at random; `noise` redraws them as Poisson. */
 export function makeWorkload(counts: Float64Array, binMs: number, spec: ServiceSpec, rng: Rng, noise = false): Workload {
   const per = new Int32Array(counts.length);
   let total = 0;
-  for (let i = 0; i < counts.length; i++) total += per[i] = noise ? rng.poisson(counts[i]) : Math.max(0, Math.round(counts[i]));
+  for (let i = 0; i < counts.length; i++) {
+    const c = Math.max(0, counts[i]);
+    total += per[i] = noise ? rng.poisson(c) : Number.isInteger(c) ? c : Math.floor(c + rng.next());
+  }
   const arrivals = new Float64Array(total), service = new Float64Array(total);
   let k = 0;
   for (let i = 0; i < per.length; i++) {
