@@ -60,12 +60,12 @@ export function Hero() {
       <canvas ref={head} className="fill" aria-hidden />
       <canvas ref={surface} className="hero-water" aria-hidden />
       <div className="hero-text">
-        <h1>Abay</h1>
+        <h1>Highwater</h1>
         <p className="tagline">Size your servers the way the Nile was sized.</p>
       </div>
       <div className="hero-foot">
         <p>
-          Busy traffic comes in long runs, like high years on the Nile. Abay measures how long, then works out how many workers you really
+          Busy traffic comes in long runs, like high years on the Nile. Highwater measures how long, then works out how many workers you really
           need.
         </p>
         <p className="actions">
@@ -75,7 +75,7 @@ export function Hero() {
           <a href="#record">Start with the river</a>
         </p>
         <p className="reading" aria-live="off">
-          {flow === null ? "The Abay is the Ethiopian name of the Blue Nile." : `The Abay near the Sudan border today: ${Math.round(flow).toLocaleString("en-US")} m³ a second (modelled).`}
+          {flow === null ? "In Ethiopia the Blue Nile is called the Abay." : `The Blue Nile near the Sudan border today: ${Math.round(flow).toLocaleString("en-US")} m³ a second (modelled).`}
         </p>
       </div>
     </section>

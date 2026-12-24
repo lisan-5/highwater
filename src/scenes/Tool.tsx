@@ -214,7 +214,7 @@ export function Tool() {
   const plan = sizes.river && sizes.futures ? Math.max(sizes.river, sizes.futures) : null, text = sizes["textbook-mean"], share = percent(+form.percentile), m = tried?.metrics;
   const most = Math.max(4, Math.ceil(Math.max(plan ?? 0, progress.spread[progress.spread.length - 1] ?? 0, sizes["textbook-peak"] ?? 0, text ?? 0) * 1.25));
   const report = () => [
-    `Abay reading: ${name}`,
+    `Highwater reading: ${name}`,
     opened ? `${whole(opened.jobs)} jobs over ${duration(opened.spanMs)}` : "",
     `Each job takes ${form.mean} s on average (spread ${form.cv}). Goal: ${share} start within ${form.wait} s.`,
     memory ? memoryLine(memory) : "",
@@ -394,7 +394,7 @@ export function Tool() {
                 void navigator.clipboard.writeText(report()).then(() => {
                   setCopied(true);
                   setTimeout(() => setCopied(false), 1800);
-                }, () => setError("The browser would not let Abay copy. Select the text instead."));
+                }, () => setError("The browser would not let Highwater copy. Select the text instead."));
               }}
             >
               {copied ? "Copied" : "Copy this reading"}

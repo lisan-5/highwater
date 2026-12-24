@@ -121,7 +121,7 @@ export function App() {
       else if (e.key.toLowerCase() === "f") {
         const box = document.getElementById("reservoir")?.getBoundingClientRect();
         if (box && (box.top > innerHeight * 0.6 || box.bottom < innerHeight * 0.3)) go("reservoir");
-        dispatchEvent(new Event("abay:forget"));
+        dispatchEvent(new Event("highwater:forget"));
       }
     };
     addEventListener("keydown", on);
@@ -136,7 +136,7 @@ export function App() {
         <Well />
         <header className="bar">
           <a href="#top" className="mark">
-            Abay
+            Highwater
           </a>
           <button onClick={() => help.current?.showModal()}>Keys</button>
           <button onClick={toggleTheme}>

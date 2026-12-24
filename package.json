@@ -1,5 +1,5 @@
 {
-  "name": "abay",
+  "name": "highwater",
   "version": "0.1.0",
   "private": true,
   "description": "Size your servers the way the Nile was sized: measure how much your traffic remembers, then find how many workers it really needs.",

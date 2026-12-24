@@ -69,7 +69,7 @@ export class Reader {
   finish(): Intake {
     const about = { read: this.read, silt: this.silt, firstSilt: this.firstSilt };
     if (this.table && this.samples.length) return { series: fromSamples(this.samples), format: "table", ...about };
-    if (!this.seconds.size) throw new Error("No timestamps found. Abay reads access logs, lines with a date and time, and two-column tables of time and count.");
+    if (!this.seconds.size) throw new Error("No timestamps found. Highwater reads access logs, lines with a date and time, and two-column tables of time and count.");
     let first = Infinity, last = -Infinity;
     for (const s of this.seconds.keys()) {
       first = Math.min(first, s);
