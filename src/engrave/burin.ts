@@ -94,9 +94,9 @@ export function water(b: Burin, box: { x0: number; x1: number; bottom: number },
     ctx.beginPath();
     for (let i = 0; i <= n; i++) {
       const x = xs[i], y = level + d + (ys[i] - level) * damp + noise(x * 0.012 + k * 7) * 1.2;
-      const slope = (ys[Math.min(n, i + 1)] - ys[Math.max(0, i - 1)]) / (2 * step);
+      const slope = Math.max(-0.35, Math.min(1.1, (ys[Math.min(n, i + 1)] - ys[Math.max(0, i - 1)]) / (2 * step))) * (0.35 + 0.65 * damp);
       const glint = noise(x * 0.021 + k * 1.7 + phase) + noise(x * 0.006 + k * 0.31 - phase * 0.4);
-      const w = Math.max(0.1, (k ? 1.1 : 2.4) + slope * 1.4 + glint * (k ? 0.75 : 0.15)) * dim;
+      const w = Math.max(0.3, (k ? 1.1 : 2.4) + slope * 1.4 + glint * (k ? 0.75 : 0.15)) * dim;
       upper[i] = y + w / 2;
       if (i) ctx.lineTo(x, y - w / 2);
       else ctx.moveTo(x, y - w / 2);

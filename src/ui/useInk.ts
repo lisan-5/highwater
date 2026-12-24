@@ -43,7 +43,9 @@ export function useInk(draw: (f: Frame) => boolean | void, deps: unknown[]) {
       }
       ctx.setTransform(d, 0, 0, d, 0, 0);
       ctx.clearRect(0, 0, W, H);
+      ctx.save();
       const more = latest.current({ ctx, W, H, c: palette(), t: motion.matches ? 0 : (now - began) / 1000, still: motion.matches });
+      ctx.restore();
       if (more && !motion.matches) raf = requestAnimationFrame(frame);
     };
     const wake = () => {
